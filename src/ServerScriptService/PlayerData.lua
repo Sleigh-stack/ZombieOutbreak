@@ -8,9 +8,9 @@ local records: {[Player]: any} = {}
 function PlayerData.Init(player: Player)
 	if records[player] then return end
 	records[player] = {
-		Coins = Config.StartingCoins, Weapon = "BasicBlaster",
-		Ammo = Config.Weapons.BasicBlaster.Magazine, Owned = { BasicBlaster = true },
-		WaveSurvived = 0, Kills = 0, Shots = 0, LastShot = 0, ReloadUntil = 0,
+		Coins = Config.StartingCoins, Weapon = "Pistol",
+		Ammo = Config.Weapons.Pistol.Magazine, Owned = { Pistol = true },
+		WaveSurvived = 0, Kills = 0, Deaths = 0, Shots = 0, LastShot = 0, ReloadUntil = 0,
 	}
 end
 function PlayerData.Remove(player: Player) records[player] = nil end
@@ -25,6 +25,9 @@ function PlayerData.Spend(player: Player, amount: number): boolean
 end
 function PlayerData.Snapshot(player: Player)
 	local data = records[player]; if not data then return nil end
-	return { Coins = data.Coins, Weapon = data.Weapon, Ammo = data.Ammo, WaveSurvived = data.WaveSurvived, Kills = data.Kills, Owned = table.clone(data.Owned) }
+	return {
+		Coins = data.Coins, Weapon = data.Weapon, Ammo = data.Ammo, WaveSurvived = data.WaveSurvived,
+		Kills = data.Kills, Deaths = data.Deaths, Owned = table.clone(data.Owned),
+	}
 end
 return PlayerData
