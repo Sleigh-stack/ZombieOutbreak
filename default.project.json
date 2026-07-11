@@ -1,36 +1,34 @@
 {
-	"name": "ProjectOutbreak",
-	"tree": {
-		"$className": "DataModel",
-		"ReplicatedStorage": {
-			"$className": "ReplicatedStorage",
-			"$path": "src/ReplicatedStorage"
-		},
-		"ServerScriptService": {
-			"$className": "ServerScriptService",
-			"$path": "src/ServerScriptService"
-		},
-		"StarterPlayer": {
-			"$className": "StarterPlayer",
-			"StarterPlayerScripts": {
-				"$className": "StarterPlayerScripts",
-				"$path": "src/StarterPlayer/StarterPlayerScripts"
-			}
-		},
-		"StarterGui": {
-			"$className": "StarterGui",
-			"$path": "src/StarterGui"
-		},
-		"Workspace": {
-			"$className": "Workspace",
-			"Map": {
-				"$className": "Model",
-				"$path": "src/Workspace/Map"
-			},
-			"CreatureSpawns": {
-				"$className": "Folder",
-				"$path": "src/Workspace/CreatureSpawns"
-			}
-		}
-	}
+  "name": "ZombieOutbreak",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "Shared": { "$path": "src/ReplicatedStorage/Shared" },
+      "Remotes": {
+        "$className": "Folder",
+        "FireWeapon": { "$className": "RemoteFunction" },
+        "ReloadWeapon": { "$className": "RemoteFunction" },
+        "PurchaseWeapon": { "$className": "RemoteFunction" },
+        "RequestState": { "$className": "RemoteFunction" },
+        "StateChanged": { "$className": "RemoteEvent" },
+        "Notification": { "$className": "RemoteEvent" }
+      }
+    },
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$path": "src/ServerScriptService"
+    },
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "src/StarterPlayer/StarterPlayerScripts"
+      }
+    },
+    "Workspace": {
+      "$className": "Workspace",
+      "$properties": { "StreamingEnabled": false }
+    }
+  }
 }
