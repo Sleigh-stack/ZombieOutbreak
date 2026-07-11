@@ -3,7 +3,7 @@ local CollectionService = game:GetService("CollectionService")
 local Lighting = game:GetService("Lighting")
 local Workspace = game:GetService("Workspace")
 
-local MapBuilder = {}
+local MapGenerator = {}
 local rng = Random.new(1187)
 
 local function part(parent: Instance, name: string, size: Vector3, cframe: CFrame, color: Color3, material: Enum.Material): Part
@@ -52,7 +52,7 @@ local function streetlight(parent: Instance, x: number, z: number)
 	local light = Instance.new("PointLight"); light.Range = 34; light.Brightness = 1.4; light.Color = Color3.fromRGB(255, 214, 150); light.Parent = lamp
 end
 
-function MapBuilder.Build()
+function MapGenerator.Build()
 	if Workspace:FindFirstChild("OutbreakMap") then return end
 	local map = Instance.new("Model"); map.Name = "OutbreakMap"; map.Parent = Workspace
 
@@ -125,4 +125,4 @@ function MapBuilder.Build()
 	Lighting.FogEnd = 420; Lighting.FogColor = Color3.fromRGB(24, 28, 32)
 end
 
-return MapBuilder
+return MapGenerator

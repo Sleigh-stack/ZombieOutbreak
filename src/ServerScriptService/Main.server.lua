@@ -6,14 +6,14 @@ local Workspace = game:GetService("Workspace")
 
 local Config = require(ReplicatedStorage.Shared.GameConfig)
 local PlayerData = require(ServerScriptService.PlayerData)
-local MapBuilder = require(ServerScriptService.MapBuilder)
+local MapGenerator = require(ServerScriptService.MapGenerator)
 local ZombieSpawner = require(ServerScriptService.ZombieSpawner)
 local ZombieAI = require(ServerScriptService.ZombieAI)
 local WaveManager = require(ServerScriptService.WaveManager)
 local Remotes = ReplicatedStorage.Remotes
 local rng = Random.new()
 
-MapBuilder.Build(); WaveManager.Init(ZombieSpawner, ZombieAI, PlayerData)
+MapGenerator.Build(); WaveManager.Init(ZombieSpawner, ZombieAI, PlayerData)
 
 local function pushPlayer(player: Player)
 	local snapshot = PlayerData.Snapshot(player)
