@@ -1,0 +1,27 @@
+# Rojo / Studio artefacts
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+*.rbxm
+*.rbxmx.lock
+*.rbxmk.lock
+
+# Rojo build output (produce with `rojo build`, do not commit)
+/build/
+/out/
+
+# Toolchain
+aftman.toml.lock
+~/.aftman
+
+# Editor / OS
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log

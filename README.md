@@ -1,248 +1,309 @@
-# ProjectOutbreak
+<div align="center">
 
-A **Roblox multiplayer wave-defense game** built with Rojo. Players defend a small town against waves of infected creatures. Earn coins, unlock better equipment, and survive as many waves as possible with your team.
+<img src="assets/banner.svg" alt="ProjectOutbreak — a Roblox wave-defense game built with Rojo" width="100%">
+
+**Hold the town. Survive the waves. Spend what you earn before the next one.**
+
+[![License](https://img.shields.io/badge/license-not%20selected-6b7280.svg)](#license)
+[![Roblox](https://img.shields.io/badge/Roblox-Studio-00a2ff?logo=roblox&logoColor=white)](https://create.roblox.com/)
+[![Rojo](https://img.shields.io/badge/Rojo-7.x-ff6b6b)](https://rojo.space/)
+[![Luau](https://img.shields.io/badge/Luau-typed-4f8ef7)](https://luau.org/)
+[![Architecture](https://img.shields.io/badge/server-authoritative-84cc16)](#architecture)
+
+</div>
 
 ---
 
-## 1. Installation
+## Overview
 
-### Prerequisites
-- [Roblox Studio](https://create.roblox.com/)
-- [Rojo](https://rojo.space/) (version 7.x or later)
+ProjectOutbreak is a multiplayer wave-defence game for Roblox, written as a proper Rojo project rather than a
+place file: source lives on disk, syncs into Studio, and can be reviewed in a diff.
 
-### Installing Rojo
-#### Via Aftman (recommended)
-```bash
-# Install Aftman from https://github.com/LPGhatguy/aftman
-aftman add rojo-rbx/rojo
+Players defend a small town against escalating waves of infected. Coins earned from kills fund better
+equipment, equipment changes the tempo of a run, and every tuning value lives in one configuration module so
+balance work never touches game logic.
+
+> **IMPORTANT**
+> Game state is server-authoritative. Clients send inputs and receive replicated state; they never decide
+> damage, rewards or purchases. Anything that breaks that rule will be rejected in review.
+
+---
+
+## Table of contents
+
+- [Features](#features)
+- [Architecture](#architecture)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Running the game](#running-the-game)
+- [Configuration and balancing](#configuration-and-balancing)
+- [Extending the game](#extending-the-game)
+- [Project structure](#project-structure)
+- [Dependencies](#dependencies)
+- [Contributing](#contributing)
+- [Roadmap](#roadmap)
+- [License](#license)
+
+---
+
+## Features
+
+**Wave loop**
+
+- Intermission, lobby countdown, wave start delay and per-wave creature scaling.
+- Wave size grows by five creatures per wave; health scales by a 1.1 multiplier per wave.
+- Swift infected begin appearing at wave 3, heavy infected at wave 5.
+- Concurrent-creature cap (50) protects the server from runaway spawns.
+
+**Creatures**
+
+| Type | Speed | Health | Damage | Reward |
+|---|---|---|---|---|
+| Standard Infected | 12 | 30 | 10 | 10 |
+| Swift Infected | 24 | 20 | 6 | 15 |
+| Heavy Infected | 7 | 80 | 20 | 25 |
+
+Creature AI uses pathfinding with a configurable search radius, attack range, path recalculation interval and
+lost-target timeout.
+
+**Economy and equipment**
+
+| Equipment | Cost | Damage | Fire rate | Ammo | Reload |
+|---|---|---|---|---|---|
+| Basic Blaster | 0 | 15 | 0.5 s | 30 | 2.0 s |
+| Rapid Blaster | 250 | 8 | 0.15 s | 50 | 2.5 s |
+| Heavy Blaster | 500 | 40 | 1.2 s | 15 | 3.5 s |
+
+Kill rewards, a 50-coin wave completion bonus, per-player data (coins, owned equipment) and purchase
+validation on the server.
+
+**Interface**
+
+- `MainUI.rbxmx` screen GUI with HUD and shop wiring.
+- Client controllers for UI updates, equipment/firing and shop interaction.
+
+---
+
+## Architecture
+
+```mermaid
+flowchart TB
+  subgraph Shared["ReplicatedStorage — shared"]
+    Config["GameConfig.lua<br/>all balance values"]
+    Creatures["CreatureConfigs.lua<br/>creature definitions"]
+    Constants["Constants.lua"]
+    Types["Types.lua<br/>Luau type definitions"]
+    Utility["Utility.lua"]
+    Remotes["Remotes/init.lua<br/>CreatureHit · ShopPurchase · UpdateCoins"]
+  end
+
+  subgraph Server["ServerScriptService — authoritative"]
+    Main["Main.server.lua<br/>bootstrap"]
+    Waves["WaveManager<br/>intermission · scaling"]
+    Spawner["CreatureSpawner<br/>spawn points"]
+    AI["CreatureAI<br/>pathfinding · attack"]
+    Economy["Economy<br/>rewards · bonus"]
+    Shop["ShopManager<br/>purchase validation"]
+    Data["PlayerData<br/>coins · inventory"]
+  end
+
+  subgraph Client["StarterPlayerScripts — presentation"]
+    UI["UIController"]
+    Equip["EquipmentController<br/>firing · ammo"]
+    ShopUI["ShopController"]
+  end
+
+  Main --> Waves
+  Waves --> Spawner
+  Spawner --> AI
+  AI --> Economy
+  Economy --> Data
+  Shop --> Data
+  Config --> Waves
+  Config --> AI
+  Config --> Economy
+  Config --> Shop
+  Creatures --> Spawner
+  Server --> Remotes
+  Remotes --> Client
+  Client --> Remotes
 ```
 
-#### Via Foreman
+Server scripts own truth; client scripts own presentation and input. The `Remotes` module creates every
+remote in one place so names cannot drift between server and client.
+
+---
+
+## Requirements
+
+| Requirement | Version |
+|---|---|
+| Roblox Studio | Current release |
+| Rojo | 7.x or newer |
+| Aftman or Foreman | Optional, for toolchain pinning |
+
+### Installing Rojo
+
 ```bash
+# Aftman (recommended)
+aftman add rojo-rbx/rojo
+
+# or Foreman
 foreman add rojo-rbx/rojo
 ```
 
-#### Manual install
-Download the appropriate binary from [Rojo Releases](https://github.com/rojo-rbx/rojo/releases) and place it in your system PATH.
-
-### Verifying Installation
-```bash
-rojo --version
-```
+Manual installs are available from [Rojo releases](https://github.com/rojo-rbx/rojo/releases); put the binary
+on your `PATH` and verify with `rojo --version`.
 
 ---
 
-## 2. Opening the Project
+## Installation
 
-Clone or download this repository:
 ```bash
-git clone https://github.com/your-username/ProjectOutbreak.git
-cd ProjectOutbreak
+git clone https://github.com/Sleigh-stack/ZombieOutbreak.git
+cd ZombieOutbreak
 ```
+
+The repository is the source of truth — there is no committed `.rbxl` place file.
 
 ---
 
-## 3. Syncing with Roblox Studio
+## Running the game
 
-### Method 1: Live Sync (development)
-1. Open Roblox Studio and create a new **Baseplate** place (File → New → Baseplate).
-2. In the terminal (from the project root), run:
-   ```bash
-   rojo serve
-   ```
-3. In Roblox Studio, go to the **Plugins** tab and click **Rojo** → **Connect**.
-4. Enter the address shown in the terminal (usually `127.0.0.1:6587`).
-5. The project syncs automatically. Changes to files on disk update Studio in real-time.
+### Live sync (development)
 
-### Method 2: Build Sync (one-time)
+```bash
+rojo serve
+```
+
+1. Open Roblox Studio and create a **Baseplate** place.
+2. In the **Plugins** tab choose **Rojo → Connect** (`127.0.0.1:6587`).
+3. Files on disk sync into Studio as you edit.
+
+### One-time build
+
 ```bash
 rojo build default.project.json --output ProjectOutbreak.rbxlx
 ```
-Open the generated `ProjectOutbreak.rbxlx` in Roblox Studio.
+
+Open the generated place file directly.
+
+> **TIP**
+> Test with **two** Studio clients (Test → Clients: 2). Coins, purchases and wave state are per-player and
+> replicated; a solo playtest hides most integration bugs.
 
 ---
 
-## 4. Project Structure
+## Configuration and balancing
+
+All tunables live in `src/ReplicatedStorage/Shared/GameConfig.lua`:
+
+| Group | Keys |
+|---|---|
+| Round flow | `IntermissionDuration`, `LobbyCountdown`, `WaveStartDelay` |
+| Wave scaling | `BaseCreatureCount`, `CreatureIncreasePerWave`, `SwiftWaveInterval`, `HeavyWaveInterval`, `MaxConcurrentCreatures` |
+| Creature AI | `CreatureSearchRadius`, `CreatureAttackRange`, `CreaturePathRecalcInterval`, `CreatureLostTargetTimeout` |
+| Economy | `CoinReward`, `WaveCompletionBonus`, `StartingCoins` |
+| Equipment | `Equipment` table (cost, damage, fire rate, ammo, reload) |
+| Players | `PlayerHealth`, `PlayerRespawnTime` |
+
+> **NOTE**
+> `CreatureConfigs.lua` and `GameConfig.CreatureStats` both describe creatures. When adding a type, update
+> both until the duplication is removed — see the roadmap.
+
+---
+
+## Extending the game
+
+**Add a creature type**
+
+1. Add an entry to `src/ReplicatedStorage/Assets/CreatureConfigs.lua`.
+2. Add matching stats and a `CoinReward` entry in `GameConfig.lua`.
+3. Optionally schedule it in `WaveManager`'s wave-building logic.
+
+**Add equipment**
+
+1. Add an entry under `GameConfig.Equipment`.
+2. The shop lists it automatically; `EquipmentController` reads its stats from config.
+
+**Add a spawn point**
+
+Insert a `Part` into `Workspace/CreatureSpawns` in Studio. The spawner discovers all parts in that folder at
+runtime — no code change required.
+
+**Add a map**
+
+Build the map as a single `Model`, export it as `.rbxmx`, place it in `src/Workspace/Map/`, and confirm
+`default.project.json` points at the folder.
+
+---
+
+## Project structure
 
 ```
-ProjectOutbreak/
-├── default.project.json         # Rojo project definition
-├── README.md                    # This file
+ZombieOutbreak/
+├── assets/
+│   └── banner.svg
+├── default.project.json          # Rojo project definition
 ├── src/
-│   ├── ReplicatedStorage/       # Shared between server and client
-│   │   ├── Shared/              # Configuration and utility modules
-│   │   │   ├── Constants.lua    # Game constants
-│   │   │   ├── Types.lua        # Luau type definitions
-│   │   │   ├── Utility.lua      # Shared helper functions
-│   │   │   └── GameConfig.lua   # Central balance configuration
-│   │   ├── Assets/              # Asset definitions
-│   │   │   └── CreatureConfigs.lua  # Creature type configurations
-│   │   └── Remotes/             # RemoteEvent definitions (init.lua creates all)
-│   │       └── init.lua         # Creates CreatureHit, ShopPurchase, UpdateCoins, etc.
-│   ├── ServerScriptService/     # Server-only logic
-│   │   ├── Main.server.lua      # Bootstrap/entry point
-│   │   ├── WaveManager.server.lua       # Wave flow and progression
-│   │   ├── CreatureSpawner.server.lua   # Creature spawning from spawn points
-│   │   ├── CreatureAI.server.lua        # Pathfinding and combat AI
-│   │   ├── Economy.server.lua           # Coin reward system
-│   │   ├── ShopManager.server.lua       # Equipment purchase validation
-│   │   └── PlayerData.server.lua        # Per-player data management
-│   ├── StarterPlayer/
-│   │   └── StarterPlayerScripts/
-│   │       ├── UIController.client.lua      # UI updates and HUD
-│   │       ├── EquipmentController.client.lua  # Weapon/shooting logic
-│   │       └── ShopController.client.lua    # Shop interface
-│   ├── StarterGui/
-│   │   └── MainUI.rbxmx         # Roblox GUI XML (ScreenGui)
+│   ├── ReplicatedStorage/
+│   │   ├── Assets/CreatureConfigs.lua
+│   │   ├── Remotes/init.lua      # every RemoteEvent, created once
+│   │   └── Shared/               # Constants · GameConfig · Types · Utility
+│   ├── ServerScriptService/      # Main · WaveManager · CreatureSpawner
+│   │                             # CreatureAI · Economy · ShopManager · PlayerData
+│   ├── StarterPlayer/StarterPlayerScripts/
+│   │   ├── EquipmentController.client.lua
+│   │   ├── ShopController.client.lua
+│   │   └── UIController.client.lua
+│   ├── StarterGui/MainUI.rbxmx
 │   └── Workspace/
-│       ├── Map/                 # Map model (add terrain/buildings here)
-│       └── CreatureSpawns/      # Spawn point parts (Parts placed here)
+│       ├── CreatureSpawns/SpawnPoint1.rbxmx
+│       └── Map/TownMap.rbxmx
+├── README.md
+└── .gitignore
 ```
 
 ---
 
-## 5. Folder Explanations
+## Dependencies
 
-| Folder | Purpose |
-|---|---|
-| `ReplicatedStorage/Shared/` | Modules available to both server and client code |
-| `ReplicatedStorage/Assets/` | Configuration tables for creatures and other game assets |
-| `ReplicatedStorage/Remotes/` | RemoteEvent instances for client-server communication |
-| `ServerScriptService/` | All server-authoritative game logic scripts |
-| `StarterPlayer/StarterPlayerScripts/` | Client scripts that run per-player |
-| `StarterGui/` | GUI layout files |
-| `Workspace/Map/` | The 3D map model (terrain, buildings, props) |
-| `Workspace/CreatureSpawns/` | Folder containing spawn point BaseParts |
+- **Roblox Studio** — the runtime and editor.
+- **Rojo 7.x** — file-system to Studio sync and place building.
+- **Luau** — Roblox's typed Lua dialect; `Types.lua` carries the shared type definitions.
+
+No package manager, no third-party runtime libraries.
 
 ---
 
-## 6. How to Add New Creature Types
+## Contributing
 
-1. Open `src/ReplicatedStorage/Assets/CreatureConfigs.lua`.
-2. Add a new entry to the table:
-   ```lua
-   Poison = {
-       Name = "Poison Infected",
-       Speed = 10,
-       Health = 25,
-       Damage = 12,
-       Reward = 15,
-   },
-   ```
-3. Open `src/ReplicatedStorage/Shared/GameConfig.lua` and add coin rewards under `CoinReward`:
-   ```lua
-   CoinReward = {
-       -- existing entries...
-       Poison = 15,
-   },
-   ```
-4. Open `src/ReplicatedStorage/Shared/GameConfig.lua` and add stats under `CreatureStats`:
-   ```lua
-   CreatureStats = {
-       -- existing entries...
-       Poison = {
-           Speed = 10,
-           Health = 25,
-           Damage = 12,
-           Reward = 15,
-       },
-   },
-   ```
-5. (Optional) To have the new type spawn automatically, update the wave spawning logic in `WaveManager.server.lua` (`BuildWaveConfig` function).
-6. Sync with Rojo — the new creature type is available.
+Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version: keep logic server-side, put numbers in
+`GameConfig`, and test with two clients before opening a pull request.
+
+> **WARNING**
+> Never move damage calculation, reward granting or purchase validation to a client script. Exploits in
+> Roblox games almost always start with a client that was trusted.
 
 ---
 
-## 7. How to Add New Equipment
+## Roadmap
 
-1. Open `src/ReplicatedStorage/Shared/GameConfig.lua`.
-2. Add a new entry under `Equipment`:
-   ```lua
-   SniperBlaster = {
-       Name = "Sniper Blaster",
-       Cost = 1000,
-       Damage = 75,
-       FireRate = 1.5,
-       MaxAmmo = 8,
-       ReloadTime = 4,
-   },
-   ```
-3. The shop UI automatically lists new equipment from the config.
-4. No code changes needed beyond the config — the EquipmentController reads from GameConfig.
-
----
-
-## 8. How to Add New Maps
-
-1. Build your map in Roblox Studio inside `Workspace`.
-2. Group all map parts into a single Model.
-3. Export the model as a `.rbxmx` file:
-   - Right-click the model → **Save to File**.
-4. Place the file in `src/Workspace/Map/`.
-5. Update `default.project.json` if needed to point to the new file.
-6. Sync with Rojo.
-
-Alternatively, build directly in the `Map` folder inside Rojo's live sync session.
-
----
-
-## 9. How to Add Creature Spawn Locations
-
-1. In Roblox Studio (connected via Rojo), navigate to `Workspace → CreatureSpawns`.
-2. Insert **Part** objects into the CreatureSpawns folder.
-3. Position each part where creatures should spawn.
-4. Name them descriptively (e.g., `SpawnPoint1`, `NorthGate`, `EastRoad`).
-5. The `CreatureSpawner` automatically detects all Parts in `CreatureSpawns` and uses them as spawn points.
-6. New spawn points are picked up in real-time — no code changes needed.
-
----
-
-## 10. Gameplay Overview
-
-### Round Flow
-1. **Lobby**: Players spawn in town. A 10-second countdown starts.
-2. **Wave**: Creatures spawn from points and attack players. Defeat all to progress.
-3. **Intermission**: 15-second break before the next wave begins.
-
-### Wave Scaling
-| Wave | Standard | Swift | Heavy | Total |
-|---|---|---|---|---|
-| 1 | 10 | 0 | 0 | 10 |
-| 2 | 15 | 0 | 0 | 15 |
-| 3 | 17 | 3 | 0 | 20 |
-| 4 | 25 | 0 | 0 | 25 |
-| 5 | 22 | 0 | 3 | 25 |
-| 6 | 27 | 8 | 0 | 35 |
-
-- After wave 3: +5 creatures per wave.
-- Every 3 waves: Swift creatures spawn (30% of total).
-- Every 5 waves: Heavy creatures spawn (20% of total).
-- Creature health scales by 10% per wave.
-
-### Controls
-| Key | Action |
-|---|---|
-| **Left Click** | Fire weapon |
-| **R** | Reload |
-| **B** | Open/close shop |
-
-### Economy
-| Action | Reward |
-|---|---|
-| Defeat Standard creature | 10 Coins |
-| Defeat Swift creature | 15 Coins |
-| Defeat Heavy creature | 25 Coins |
-| Complete a wave | 50 Coins |
-
-### Equipment Shop
-| Weapon | Cost | Damage | Fire Rate | Ammo |
-|---|---|---|---|---|
-| Basic Blaster | Free | 15 | 0.5s | 30 |
-| Rapid Blaster | 250 Coins | 8 | 0.15s | 50 |
-| Heavy Blaster | 500 Coins | 40 | 1.2s | 15 |
+- [ ] Remove the duplication between `CreatureConfigs.lua` and `GameConfig.CreatureStats`
+- [ ] Server-side rate limiting on `CreatureHit` and `ShopPurchase`
+- [ ] Equipment upgrades and a persistent profile store (DataStore)
+- [ ] Round results screen with per-player statistics
+- [ ] Ranged creature variants and a boss wave every tenth round
 
 ---
 
 ## License
 
-MIT — see LICENSE file for details.
+No license has been selected for this repository, so all rights are reserved. Open an issue if you need a
+specific license for reuse.
+
+---
+
+<div align="center">
+<sub>Source on disk, logic on the server, numbers in one file.</sub>
+</div>
