@@ -4,7 +4,7 @@
 
 **Hold the town. Survive the waves. Spend what you earn before the next one.**
 
-[![License](https://img.shields.io/badge/license-not%20selected-6b7280.svg)](#license)
+[![License](https://img.shields.io/badge/license-MIT-3da639.svg)](LICENSE)
 [![Roblox](https://img.shields.io/badge/Roblox-Studio-00a2ff?logo=roblox&logoColor=white)](https://create.roblox.com/)
 [![Rojo](https://img.shields.io/badge/Rojo-7.x-ff6b6b)](https://rojo.space/)
 [![Luau](https://img.shields.io/badge/Luau-typed-4f8ef7)](https://luau.org/)
@@ -299,8 +299,7 @@ Read [`CONTRIBUTING.md`](CONTRIBUTING.md). The short version: keep logic server-
 
 ## License
 
-No license has been selected for this repository, so all rights are reserved. Open an issue if you need a
-specific license for reuse.
+[MIT](LICENSE) © 2026 Vedant.
 
 ---
 
